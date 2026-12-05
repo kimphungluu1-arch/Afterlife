@@ -25,6 +25,11 @@ textarea{resize:vertical;min-height:54px}input[type=range]{width:100%;accent-col
 #views{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:6px;flex-wrap:wrap;z-index:4;max-width:calc(100% - 24px)}
 #views .chip{background:var(--pn)}
 #hint{position:fixed;left:14px;top:calc(12px + env(safe-area-inset-top,0px));color:var(--mu);font-size:12px;z-index:4;max-width:60vw;text-shadow:0 0 6px var(--bg)}
+#say{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(20,20,24,.82);color:#f3efe4;border-radius:12px;padding:10px 18px;z-index:4;display:none;max-width:56vw;text-align:center;font:italic 15px/1.4 Georgia,serif}
+#cap{position:fixed;top:calc(58px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--pn);border:1px solid var(--bd);border-radius:999px;padding:7px 16px;z-index:4;font-style:italic;display:none;max-width:70vw;text-align:center;font-size:13px}
+.sheet{border:1px solid var(--bd);border-radius:12px;overflow:hidden;margin-top:6px}.sheet .hd{background:var(--ac);color:var(--on);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px}.sheet .hd b{font-size:16px;font-weight:600}
+.sheet table{width:100%;border-collapse:collapse;font-size:13px}.sheet td{padding:7px 14px;border-top:1px solid var(--bd);vertical-align:top}.sheet td:first-child{color:var(--mu);width:36%}.sheet .sec td{background:rgba(127,127,127,.09);font:600 10.5px system-ui;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)}
+.sheet .ft a{color:var(--ac)}.sheet .ft{display:flex;flex-direction:column;text-align:center;gap:8px;align-items:center;padding:12px 14px;border-top:1px solid var(--bd);font-size:12px;color:var(--mu)}#qr{flex:none}#card #qr img,#card #qr canvas{width:96px;height:96px;display:block;border-radius:6px}
 .play{width:44px;height:44px;border-radius:50%;padding:0;display:inline-grid;place-items:center;font-size:20px}.tri{width:0;height:0;border-left:13px solid currentColor;border-top:8px solid transparent;border-bottom:8px solid transparent;margin-left:4px}.pri .tri{width:12px;height:16px;border:0;border-left:4px solid currentColor;border-right:4px solid currentColor;margin:0}
 h1 em{color:var(--ac)}.pk{border:1px solid var(--bd);border-radius:12px;padding:9px 11px;margin-bottom:7px;cursor:pointer;transition:.2s}.pk.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}.pk small{color:var(--ac);font:600 10px system-ui}.pk .pp{font-size:16px;color:var(--ac)}.pk ul{margin:4px 0 0;padding-left:16px;font-size:12px;color:var(--mu)}
 #pad{position:fixed;left:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));display:none;grid-template-columns:repeat(3,44px);gap:6px;z-index:4}#pad button{height:44px;border-radius:12px;border:1px solid var(--bd);background:var(--pn);color:var(--tx);font-size:16px;touch-action:none}
@@ -37,7 +42,7 @@ h1 em{color:var(--ac)}.pk{border:1px solid var(--bd);border-radius:12px;padding:
 <div id="fb"><div><h1>3D view unavailable</h1><p>This experience needs WebGL and the Three.js library from a CDN. Please try a current browser and check your connection.</p></div></div>
 <div id="hint">Drag to orbit · Scroll or pinch to zoom · Right-drag to pan</div>
 <button id="tog" aria-label="Toggle panel">☰</button>
-<div id="views"></div><div id="pad"></div>
+<div id="views"></div><div id="pad"></div><div id="cap"></div><div id="say"></div>
 <div id="side">
 <h1>Honoring Your Wishes. <em>Preserving</em> Family Love.</h1><div class="sub">A Life Honored · 3D Memorial Studio. Design a dignified, personalized farewell space. Every core rite is preserved in every style.</div>
 <button class="btn pri" id="wz" style="margin-top:4px">Start the Design Guide</button>
@@ -73,6 +78,7 @@ h1 em{color:var(--ac)}.pk{border:1px solid var(--bd);border-radius:12px;padding:
 </div>
 <div id="modal"><div id="card"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
 <script>
 // ===== Data & state =====
@@ -202,6 +208,46 @@ else if(PH.length){const i=Math.floor(T/4)%PH.length;c.globalAlpha=Math.min(1,(T
 else{c.fillStyle='#f3efe4';c.textAlign='center';c.font='italic 34px Georgia';c.fillText('Life-Story Tribute Film',320,160);c.font='20px Georgia';c.fillText('Add photos or a video to play here',320,200);c.beginPath();c.moveTo(300,235);c.lineTo(300,285);c.lineTo(342,260);c.fill()}
 if(vid||PH.length){c.fillStyle='rgba(0,0,0,.45)';c.fillRect(0,322,640,38);c.fillStyle='#f3efe4';c.textAlign='center';c.font='italic 18px Georgia';c.fillText(S.nm||'In Loving Memory',320,347)}
 ftex.needsUpdate=true}
+// ---- Live ceremony: guests arrive, an officiant speaks, family pays respects ----
+const crowd=new THREE.Group(),lect=new THREE.Group();crowd.visible=false;scene.add(crowd);crowd.add(lect);lect.position.set(3.7,0,-2.2);
+{const m=(g,c,p)=>{const o=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:c,roughness:.6}));o.position.set(...p);o.castShadow=true;lect.add(o);return o};m(new B(.7,1.05,.45),0x6b4a2c,[0,.53,0]);m(new B(.8,.05,.55),0x7a5a3a,[0,1.08,0]).rotation.x=.2;m(new B(.3,.03,.22),0xf3efe4,[0,1.13,0])}
+let cer=false,ct=0,ev=0,EV=[],AG=[],fam=[],off=null,capT='',sayT='';
+// What the officiant says, shown as subtitles (uses the honoree's name, message and tribute)
+const SPL=()=>{const n=S.nm||'our loved one';return [[22,'“Dear family and friends, thank you for gathering today to honor '+n+'.”'],[29,'“We come together not only to mourn, but to celebrate a life that touched us all.”'],[36,S.ms?'“'+S.ms+'”':'“Every memory we hold is a gift they left behind.”'],[44,S.st?'“'+S.st.slice(0,140)+(S.st.length>140?'…':'')+'”':'“May we carry their kindness forward in the way we live.”'],[50,'“Let us now invite the family to say their farewell.”'],[66,'“Let us bow our heads for a moment of silence.”'],[75,'“Thank you for being here. May love and memory carry us forward.”'],[81,'']]};
+const SK=[0xf1c9a5,0xe0ac82,0xc68a62,0x8d5a3b],HR=[0x1c1410,0x2b1d14,0x4a3425,0xd8d8d8,0x111111],SU=[0x0b0b0e,0x101014,0x14141a],rn=a=>a[Math.random()*a.length|0];
+const CP=[[0,'Guests arrive and take their seats'],[22,'The officiant opens the ceremony with words of welcome'],[40,'Loved ones share memories of a life well lived'],[50,'The family approaches to pay their respects'],[66,'A moment of silence'],[76,'Thank you for honoring a life']];
+const sitF=a=>{a.sit=S.seats>0;a.g.rotation.y=Math.PI};
+function person(suit,skin,hair,fem){const g=new THREE.Group(),mk=(geo,c,p,par)=>{const o=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:c,roughness:.8}));o.position.set(...p);o.castShadow=true;(par||g).add(o);return o};
+const up=new THREE.Group();up.position.y=.5;g.add(up);g.up=up;
+g.lg=[-.1,.1].map(x=>{const p=new THREE.Group();p.position.set(x,.5,0);g.add(p);mk(new B(.16,.5,.18),suit,[0,-.25,0],p);return p});
+mk(new B(.38,.5,.22),suit,[0,.25,0],up);mk(new SP(.12,10,8),skin,[0,.64,0],up);mk(new SP(.13,10,8),hair,[0,.67,-.03],up);if(fem){mk(new B(.26,.3,.08),hair,[0,.5,-.09],up);mk(new B(.38,.34,.24),suit,[0,-.08,0],up)}else if(suit!==0x1b1b1f){mk(new B(.12,.3,.02),0xf5f5f5,[0,.36,.115],up);mk(new B(.04,.26,.025),0x0a0a0a,[0,.33,.125],up)}
+g.ar=[-.25,.25].map(x=>{const p=new THREE.Group();p.position.set(x,.47,0);up.add(p);mk(new B(.1,.42,.11),suit,[0,-.2,0],p);mk(new SP(.05,6,6),skin,[0,-.43,0],p);return p});
+g.scale.setScalar(1.3);return g}
+function cerReset(){AG.forEach(a=>crowd.remove(a.g));AG=[];fam=[];ct=0;ev=0;capT='';sayT='';
+const rows=Math.max(S.seats,1),seats=[];for(let r=0;r<rows;r++)for(let j=0;j<4;j++)[-1,1].forEach(s=>seats.push([s*(1.1+j*.75),3.2+r*1.1]));
+const add=(g,d,q,o)=>{g.position.set(0,0,14);g.visible=d<=0;crowd.add(g);const a=Object.assign({g,q,d,sit:false,wk:0,bow:0},o);AG.push(a);return a},pp=()=>person(rn(SU),rn(SK),rn(HR),Math.random()<.5);
+seats.slice(0,4).forEach((s,i)=>fam.push(add(pp(),12+i*1.2,[[0,s[1]],[s[0],s[1],sitF]],{sx:s[0],sz:s[1]})));
+let n=0;if(S.seats>0)for(let i=0;i<3;i++)[-1,1].forEach(s=>{add(pp(),1+n*.3,[[0,-.4],[s*5.7,-.4],[s*5.7,-3.5+i*.8],[s*6.4,-3.5+i*.8,a=>{a.sit=true;a.g.rotation.y=-s*Math.PI/2}]]);n++});
+seats.slice(4).forEach(s=>{add(pp(),1+n*.3,[[0,s[1]],[s[0],s[1],sitF]]);n++});
+const o=person(0x1b1b1f,rn(SK),0xcfcfcf,false),st=new THREE.Mesh(new B(.1,.5,.24),new THREE.MeshStandardMaterial({color:0xf1ead8}));st.position.set(0,.25,0);o.up.add(st);
+off=add(o,6,[[3.7,-2.9,a=>{a.g.rotation.y=.1}]]);o.position.set(7,0,-1);
+EV=[[22,()=>{off.talk=true}],[50,respects],[66,()=>{AG.forEach(a=>{if(a.g.lg&&(a.sit||a===off))a.bow=.25});off.talk=false}],[75,()=>{off.talk=true}]]}
+function flower(x){const g=new THREE.Group();g.position.set(x,.42,-2.45);const s=new THREE.Mesh(new SP(.1,8,6),new THREE.MeshStandardMaterial({color:rn([0xe86a8a,0xffffff])}));s.position.y=.1;g.add(s);const t=new THREE.Mesh(new C(.012,.012,.12,5),new THREE.MeshStandardMaterial({color:0x4f7f45}));t.position.y=.03;g.add(t);crowd.add(g);AG.push({g,q:[],d:0,sit:0,wk:0,bow:0})}
+function respects(){fam.slice(0,2).forEach((a,i)=>{const fx=i?.4:-.4;a.sit=false;a.q=[[0,a.sz],[fx,-1.3,b=>{b.bow=.55;b.d=3;flower(fx)}],[fx,-1.3,b=>{b.bow=0}],[0,a.sz],[a.sx,a.sz,sitF]]})}
+function pose(a,dt){const g=a.g;if(!g.lg)return;const w=a.d<=0&&a.q.length&&!a.sit,t=a.wk;
+if(a.sit){g.lg.forEach(l=>l.rotation.x=-1.5);g.position.y=-.13;g.ar.forEach(r=>r.rotation.x=-.4)}
+else{g.position.y=w?Math.abs(Math.sin(t))*.03:0;g.lg[0].rotation.x=w?Math.sin(t)*.6:0;g.lg[1].rotation.x=w?-Math.sin(t)*.6:0;g.ar[0].rotation.x=w?-Math.sin(t)*.5:0;g.ar[1].rotation.x=w?Math.sin(t)*.5:0}
+if(a.talk){g.ar[1].rotation.x=-1.1+Math.sin(ct*2.2)*.3;g.ar[0].rotation.x=-.3}
+if(a.bow>.3)g.ar.forEach(r=>r.rotation.x=-1.3);g.up.rotation.x+=(a.bow-g.up.rotation.x)*Math.min(1,dt*3)}
+function cerTick(dt){if(!cer)return;ct+=dt;while(ev<EV.length&&ct>=EV[ev][0])EV[ev++][1]();
+const cp=CP.filter(c=>c[0]<=ct).pop();if(cp&&cp[1]!==capT){capT=cp[1];$('#cap').textContent=capT}
+const sp=SPL().filter(x=>x[0]<=ct).pop(),tx=sp?sp[1]:'';if(tx!==sayT){sayT=tx;const e=$('#say');e.textContent=tx;e.style.display=tx?'block':'none'}
+AG.forEach(a=>{if(a.d>0){a.d-=dt;if(a.d<=0)a.g.visible=true}else if(a.q.length){const w=a.q[0],dx=w[0]-a.g.position.x,dz=w[1]-a.g.position.z,L=Math.hypot(dx,dz),s=1.5*dt;
+if(L<=s){a.g.position.set(w[0],a.g.position.y,w[1]);a.q.shift();if(w[2])w[2](a)}else{a.g.position.x+=dx/L*s;a.g.position.z+=dz/L*s;a.g.rotation.y=Math.atan2(dx,dz);a.wk+=dt*7}}pose(a,dt)});
+if(ct>82)cerReset()}
+function startCer(){cer=!cer;crowd.visible=cer;$('#cap').style.display=cer?'block':'none';if(!cer)$('#say').style.display='none';
+if(cer){cerReset();setWalk(false);stroll=false;Object.assign(goal,{th:.35,ph:1.2,r:12});goal.t.set(0,1.2,0)}else{AG.forEach(a=>crowd.remove(a.g));AG=[]}
+[...$('#views').children].forEach(b=>{if(b.textContent==='Live ceremony')b.classList.toggle('on',cer)})}
 // ---- Globe (Travel prop) ----
 let globe=null,gtex=null;
 function globeTex(){if(gtex)return gtex;const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d');x.fillStyle='#3a76b0';x.fillRect(0,0,512,256);x.fillStyle='#7aa86a';
@@ -257,8 +303,8 @@ const sp=2.6*dt*(K.Shift?1.8:1),sy=Math.sin(pl.yaw),cy=Math.cos(pl.yaw),cl=THREE
 const nx=cl(pl.x+(-sy*f+cy*s)*sp,-7.5,7.5),nz=cl(pl.z+(-cy*f-sy*s)*sp,-5,9.5);
 if(!blocked(nx,pl.z))pl.x=nx;if(!blocked(pl.x,nz))pl.z=nz;
 camera.position.set(pl.x,1.65,pl.z);camera.rotation.set(pl.pit,pl.yaw,0,'YXZ')}
-const LBL={Stroll:'Guided stroll',Walk:'Walk freely'};
-Object.keys(VIEWS).concat('Stroll','Walk').forEach(k=>{const b=document.createElement('button');b.className='chip';b.textContent=LBL[k]||k;b.onclick=()=>{k==='Stroll'?(setWalk(false),stroll=true,st=0):k==='Walk'?setWalk(true):go(k)};$('#views').append(b)});
+const LBL={Ceremony:'Live ceremony',Stroll:'Guided stroll',Walk:'Walk freely'};
+Object.keys(VIEWS).concat('Ceremony','Stroll','Walk').forEach(k=>{const b=document.createElement('button');b.className='chip';b.textContent=LBL[k]||k;b.onclick=()=>{k==='Ceremony'?startCer():k==='Stroll'?(setWalk(false),stroll=true,st=0):k==='Walk'?setWalk(true):go(k)};$('#views').append(b)});
 const dom=renderer.domElement,ptrs=new Map();let pd=0;
 dom.addEventListener('pointerdown',e=>{if(stroll){stroll=false;const o=camera.position.clone().sub(cam.t),s=new THREE.Spherical().setFromVector3(o);Object.assign(cam,{th:s.theta,ph:s.phi,r:s.radius});Object.assign(goal,{th:s.theta,ph:s.phi,r:s.radius})}
 dom.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,e);pd=0});
@@ -368,10 +414,20 @@ $('#ld').onclick=()=>{$('#card').innerHTML='<h1>Load saved wishes</h1><div class
 $('#modal').classList.add('show');$('#cl').onclick=hide;$('#lf').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>$('#lt').value=t)};
 $('#la').onclick=()=>{try{const d=JSON.parse($('#lt').value);if(d.app!=='a-life-honored')throw 0;SAVEK.forEach(k=>{if(k in d&&typeof d[k]===typeof S[k])S[k]=d[k]});cap();['nm','ms','st','rp','wi'].forEach(k=>$('#'+k).value=S[k]);$('#kp').classList.toggle('on',S.kp);
 $('#gl').innerHTML=S.notes.map(n=>'<div class="note">'+esc(n)+'</div>').join('');build();mood();ui();meter();hide()}catch(e){$('#le').textContent='That does not look like a saved wishes file.'}}};
+// ===== Blueprint sheet (formatted summary shown in the Wish Certificate) =====
+function bpHTML(){const c=PK[S.pk],r=(a,b)=>'<tr><td>'+a+'</td><td>'+esc(String(b||'—'))+'</td></tr>',s=t=>'<tr class="sec"><td colspan="2">'+t+'</td></tr>',d=new Date(),ref='AL-'+d.toISOString().slice(0,10).replace(/-/g,'')+'-'+(S.nm?S.nm.replace(/\W/g,'').slice(0,3).toUpperCase():'XXX');
+return '<div class="sheet"><div class="hd"><div><b>Memorial Blueprint</b><br>Honoring Your Wishes. Preserving Family Love.</div><div style="text-align:right">Ref '+ref+'<br>'+d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})+'</div></div><table>'+
+s('In memory of')+r('Honoree',S.nm)+r('Core message',S.ms)+r('Tribute',S.st)+
+s('Package & investment')+r('Package',c.n)+r('Price',c.cost+' VND (locked for 24 months)')+
+s('Space & atmosphere')+r('Style',THEMES[S.theme])+r('Colour palette',PAL[S.pal].n)+r('Lighting',MOODS[S.mood].n)+r('Seating',S.seats+' rows')+
+s('Ceremony elements')+r('Central vessel',VESSELS[S.ves])+r('Flowers',S.fl+' arrangements · '+FT[S.fk]+' · '+(FCL.find(f=>f[0]===S.fc)||[0,''])[1])+r('Identity props',S.props.map(i=>PROPS[i]).join(', '))+r('Keepsake table',S.kp?S.keep.map(k=>(KEEP.find(q=>q[0]===k)||[0,k])[1]).join(', '):'Not included')+r('Media',PH.length+' photo(s)'+(vid?' · 1 video':''))+
+s('Family & wishes')+r('Trusted person',S.rp)+r('Wishes for family',S.wi)+r('Guestbook notes',S.notes.length?S.notes.length+': '+S.notes.join(' / '):'')+r('Personalization',pers()+'%')+
+'</table><div class="ft"><div id="qr"></div><div><i>Learn more about planning ahead, so your family never has to guess.</i><br>Scan the code or visit our demo website:<br><a href="https://afterlife-vn-demo.netlify.app/" target="_blank" rel="noopener"><b>afterlife-vn-demo.netlify.app</b></a></div></div></div>'}
 // Snapshot & summary modal
 $('#snap').onclick=()=>{renderer.render(scene,camera);const img=renderer.domElement.toDataURL('image/png');done('snap');
 const bp={package:PK[S.pk].n+' ('+PK[S.pk].cost+' VND, price locked for 24 months)',honoree:S.nm,trustedPerson:S.rp,wishes:S.wi,message:S.ms,tribute:S.st,style:THEMES[S.theme],palette:PAL[S.pal].n,lighting:MOODS[S.mood].n,vessel:VESSELS[S.ves],floralArrangements:S.fl,flowerType:FT[S.fk]+' ('+S.fc+')',photos:PH.length,video:!!vid,seatingRows:S.seats,identityProps:S.props.map(i=>PROPS[i]),keepsakeTable:S.kp,guestbook:S.notes,personalization:pers()+'%'};
-$('#card').innerHTML=`<h1>Your Wish Certificate</h1><div class="sub">Press and hold (or right-click) the image to save it.</div><img src="${img}" alt="Memorial snapshot">${S.pk>0?'<h2>Gratitude ceremony script</h2><p>'+esc('Thank you all for gathering to honor '+(S.nm||'our loved one')+'. '+(S.ms?'They lived by these words: “'+S.ms+'”. ':'')+'May every memory shared today bring us peace, and may we leave with gratitude for the love we were given.')+'</p>':''}<h2>Blueprint</h2><textarea id="bp" readonly rows="10">${esc(JSON.stringify(bp,null,2))}</textarea><div class="chips" style="margin-top:8px"><button class="btn" id="cp">Copy blueprint</button><button class="btn pri" id="cl">Close</button></div>`;
+$('#card').innerHTML=`<h1>Your Wish Certificate</h1><div class="sub">Press and hold (or right-click) the image to save it.</div><img src="${img}" alt="Memorial snapshot">${S.pk>0?'<h2>Gratitude ceremony script</h2><p>'+esc('Thank you all for gathering to honor '+(S.nm||'our loved one')+'. '+(S.ms?'They lived by these words: “'+S.ms+'”. ':'')+'May every memory shared today bring us peace, and may we leave with gratitude for the love we were given.')+'</p>':''}<h2>Blueprint</h2>${bpHTML()}<details style="margin-top:8px"><summary class="sub" style="cursor:pointer">Technical data (JSON)</summary><textarea id="bp" readonly rows="8">${esc(JSON.stringify(bp,null,2))}</textarea></details><div class="chips" style="margin-top:8px"><button class="btn" id="cp">Copy blueprint</button><button class="btn pri" id="cl">Close</button></div>`;
+if(typeof QRCode!=='undefined')new QRCode($('#qr'),{text:'https://afterlife-vn-demo.netlify.app/',width:192,height:192,correctLevel:QRCode.CorrectLevel.M});
 $('#modal').classList.add('show');$('#cl').onclick=()=>$('#modal').classList.remove('show');$('#cp').onclick=()=>{$('#bp').select();try{navigator.clipboard.writeText($('#bp').value)}catch(e){}$('#cp').textContent='Copied'}};
 // ===== Loop =====
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}addEventListener('resize',resize);resize();
@@ -381,7 +437,7 @@ if(walk)walkStep(dt);else if(stroll){st=(st+dt*.012)%1;camera.position.copy(path
 else{const k=1-Math.pow(.001,dt);cam.th+=(goal.th-cam.th)*k;cam.ph+=(goal.ph-cam.ph)*k;cam.r+=(goal.r-cam.r)*k;cam.t.lerp(goal.t,k);
 camera.position.set(cam.t.x+cam.r*Math.sin(cam.ph)*Math.sin(cam.th),cam.t.y+cam.r*Math.cos(cam.ph),cam.t.z+cam.r*Math.sin(cam.ph)*Math.cos(cam.th));camera.lookAt(cam.t)}
 cl.forEach((l,i)=>l.intensity=(l.base||0)*(.85+.15*Math.sin(T*7+i*2)));
-for(let i=0;i<NP;i++){let y=pa[i*3+1]-dt*.3;if(y<0)y=7;pa[i*3+1]=y;pa[i*3]+=Math.sin(T+i)*dt*.2}pg.attributes.position.needsUpdate=true;filmTick(T);if(globe)globe.rotation.y+=dt*.4;
+for(let i=0;i<NP;i++){let y=pa[i*3+1]-dt*.3;if(y<0)y=7;pa[i*3+1]=y;pa[i*3]+=Math.sin(T+i)*dt*.2}pg.attributes.position.needsUpdate=true;filmTick(T);if(globe)globe.rotation.y+=dt*.4;cerTick(dt);
 renderer.render(scene,camera)})();
 cap();ui();mood();build();meter();
 </script></body></html>
